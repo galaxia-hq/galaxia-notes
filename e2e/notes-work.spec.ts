@@ -56,8 +56,11 @@ async function fakeReports(page: Page, channel: () => string) {
   return reports;
 }
 
-/** The page loaded again, Notes still open beside it, on the page titled `title`. */
+/** The page loaded again, Notes still open beside it, on the page titled `title` -- once what its panel changed is sent:
+ * a batch still on its way as the page goes is sent again as it leaves, which WebKit cancels under a test's routes. */
 async function again(page: Page, title: string): Promise<FrameLocator> {
+  const shown = page.locator("#top-row > .app-pane[data-app=notes]");
+  if (await shown.count()) await expect(shown.frameLocator("iframe").locator("#saved")).toHaveText("Saved");
   await open(page);
   const pane = page.locator("#top-row > .app-pane[data-app=notes]");
   const panel = (await pane.count()) ? pane.frameLocator("iframe") : (await openNotes(page)).panel;
@@ -216,6 +219,8 @@ test("a line that is not a to-do stays as written once its work is accepted too:
   await expect.poll(() => sent.length).toBe(1);
   const line = row(panel, "Summarize the parser design");
   const id = (await line.getAttribute("data-id")) || "";
+  // its call kept in the line
+  await expect(line.locator(".sent .chip")).toHaveAttribute("aria-label", new RegExp(`^${CLAUDE}: Sent`));
   reports[id] = { text: "Wrote the summary" };
   panel = await again(page, "Ideas");
   await expect(line.locator(".sent .chip")).toHaveText("To review");
@@ -248,6 +253,8 @@ test("canceling a line its agent is on tells the agent to stop, and the Logbook 
   await expect.poll(() => sent.length).toBe(1);
   const line = row(panel, "Long job");
   const id = await line.getAttribute("data-id");
+  // its call kept in the line
+  await expect(line.locator(".sent .chip")).toHaveAttribute("aria-label", new RegExp(`^${CLAUDE}: Sent`));
 
   // at work on it
   actor.fake = (a) =>
