@@ -5,7 +5,7 @@
 import type { FrameLocator, Page } from "@playwright/test";
 import { expect, streamsAsRequests, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, open } from "./galaxia/home";
-import { binPage, caretIn, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, caretIn, holdSends, newPage, openNotes } from "./notes-home";
 
 const row = (panel: FrameLocator, text: string) =>
   panel.locator("#blocks > .blk", { has: panel.locator(".tx", { hasText: new RegExp(`^${text}\\s*$`) }) });
@@ -56,11 +56,12 @@ async function fakeReports(page: Page, channel: () => string) {
   return reports;
 }
 
-/** The page loaded again, Notes still open beside it, on the page titled `title` -- once what its panel changed is sent:
- * a batch still on its way as the page goes is sent again as it leaves, which WebKit cancels under a test's routes. */
+/** The page loaded again, Notes still open beside it, on the page titled `title` -- once what its panel changed is all
+ * saved (allSaved: "Saved", or nothing said where nothing changed since it loaded, as after a load again): a batch still
+ * on its way as the page goes is sent again as it leaves, which WebKit cancels under a test's routes. */
 async function again(page: Page, title: string): Promise<FrameLocator> {
   const shown = page.locator("#top-row > .app-pane[data-app=notes]");
-  if (await shown.count()) await expect(shown.frameLocator("iframe").locator("#saved")).toHaveText("Saved");
+  if (await shown.count()) await allSaved(shown.frameLocator("iframe"));
   await open(page);
   const pane = page.locator("#top-row > .app-pane[data-app=notes]");
   const panel = (await pane.count()) ? pane.frameLocator("iframe") : (await openNotes(page)).panel;
@@ -223,6 +224,8 @@ test("a line that is not a to-do stays as written once its work is accepted too:
   await expect(line.locator(".sent .chip")).toHaveAttribute("aria-label", new RegExp(`^${CLAUDE}: Sent`));
   reports[id] = { text: "Wrote the summary" };
   panel = await again(page, "Ideas");
+  await expect(line.locator(".sent .chip")).toHaveText("To review");
+  panel = await again(page, "Ideas"); // and again, nothing changed since: still to review
   await expect(line.locator(".sent .chip")).toHaveText("To review");
 
   // accepted: Done beside it, the line itself as it was -- not struck, nothing folded, nothing to show
