@@ -5,7 +5,7 @@
 // type into.
 import { expect, holdCalls, Refusal, streamsAsRequests, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, NOW, open } from "./galaxia/home";
-import { binPage, CLAUDE_CH, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, CLAUDE_CH, holdSends, newPage, openNotes } from "./notes-home";
 
 /** Every message the panel sends an actor, held and kept: {channel, text}. */
 
@@ -208,6 +208,7 @@ test("one actor on two lines: the line it is on now works and asks, the other is
   const on = { last_user_message: String(sent()[0].args.text), session: { session_id: channel, terminal: true } };
   fake = (a) => Object.assign(a, on, { status: "running", running: true });
   const again = async () => {
+    await allSaved(panel); // (its calls kept first)
     await open(page);
     const pane = page.locator("#top-row > .app-pane[data-app=notes]");
     panel = (await pane.count()) ? pane.frameLocator("iframe") : (await openNotes(page)).panel;

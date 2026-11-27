@@ -14,6 +14,12 @@ export const CODEX_CH = "019a1f2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
  * before the panel opens. -> each one held, {call, args: {channel, text}}, as it comes. */
 export const holdSends = (page: Page) => holdCalls(page, { "agents.send": (args) => ({ channel: args.channel }) });
 
+/** Once everything the panel changed is taken by its backend, as its #saved says (panel/send.js): no longer "Saving…"
+ * nor "Not saved" -- "Saved", or nothing yet where nothing changed since it loaded. For the page loaded again: a batch
+ * still on its way as the page goes is sent again as it leaves, which the browser can cancel under a test's routes
+ * (Firefox, WebKit), and the change is lost -- a line sent to an agent back with no call. */
+export const allSaved = (panel: FrameLocator) => expect(panel.locator("#saved")).not.toHaveText(/Saving|Not saved/);
+
 /** A route of the panel's backend asked from within the panel, as its own code asks it (galaxia.request: its origin,
  * its instance): its answer; a refusal, an error. */
 export async function panelRequest(

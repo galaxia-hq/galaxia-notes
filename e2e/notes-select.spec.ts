@@ -4,7 +4,7 @@
 import type { FrameLocator, Page } from "@playwright/test";
 import { caretAt, expect, skipIn, streamsAsRequests, SYNTHETIC_PASTE, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, open } from "./galaxia/home";
-import { binPage, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, holdSends, newPage, openNotes } from "./notes-home";
 
 /** The open page's lines: what each says. */
 const lines = (panel: FrameLocator) =>
@@ -295,6 +295,7 @@ test("lines picked with a box go to an agent as one message naming each; they sh
 
   /** The page read again, as the home and the notebook now are. */
   const again = async () => {
+    await allSaved(panel); // (its calls kept first)
     await open(page);
     const pane = page.locator("#top-row > .app-pane[data-app=notes]");
     panel = (await pane.count()) ? pane.frameLocator("iframe") : (await openNotes(page)).panel;
