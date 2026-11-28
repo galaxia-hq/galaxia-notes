@@ -37,11 +37,25 @@ export async function panelRequest(
   );
 }
 
+const SIDEBAR = "#slot-side > .app-pane[data-app=sidebar] > iframe";
+/** The list of actors where Galaxia draws it: the Sidebar's frame, in the list's column -- or, a Galaxia from before it,
+ * the page itself. */
+export async function list(page: Page): Promise<Page | FrameLocator> {
+  return (await page.locator(SIDEBAR).count()) ? page.frameLocator(SIDEBAR) : page;
+}
+/** Where the list's menus open: the Sidebar's popup (its page, once placed), or the page itself. */
+async function listMenus(page: Page): Promise<Page | FrameLocator> {
+  return (await page.locator(SIDEBAR).count())
+    ? page.locator(".app-popup[data-app=sidebar]:not(.waiting):not(.placing):not(.grow)").frameLocator("iframe")
+    : page;
+}
+
 export async function openNotes(page: Page): Promise<{ panel: FrameLocator; instance: string }> {
-  const row = page.locator("#agents .gatherer-row").first();
+  const row = (await list(page)).locator("#agents .gatherer-row").first();
   await row.hover(); // its buttons shown while hovered
   await row.locator("button.new-more").click();
-  const entry = page.locator(".row-menu[role=menu] button", { has: page.getByText("Notes", { exact: true }) });
+  const menus = await listMenus(page);
+  const entry = menus.locator(".row-menu[role=menu] [role=menuitem]", { has: menus.getByText("Notes", { exact: true }) });
   await expect(entry.locator("img.app-mark")).toHaveCount(1); // the app's own mark in the menu
   await entry.click();
   const pane = page.locator("#top-row > .app-pane[data-app=notes]");

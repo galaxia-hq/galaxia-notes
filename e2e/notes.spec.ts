@@ -4,7 +4,7 @@
 import type { FrameLocator } from "@playwright/test";
 import { caretAt, expect, test } from "./galaxia/test";
 import { CODEX, open } from "./galaxia/home";
-import { binPage, call, newPage, openNotes } from "./notes-home";
+import { binPage, call, list, newPage, openNotes } from "./notes-home";
 
 /** The open page's blocks: each its type and what it says (a list's number included). */
 const blocks = (panel: FrameLocator) =>
@@ -129,7 +129,7 @@ test("a block dragged by its grip moves, and what one window types shows in anot
   const { panel } = await openNotes(page);
   // Codex beside it, under it: the panel in the top half (a second window open, headless Chrome takes no click into the
   // bottom of a frame of another origin -- the trash's, at the panel's foot)
-  await page
+  await (await list(page))
     .locator("#agents .agent", { hasText: CODEX })
     .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
   await expect(page.locator("#pane-here")).toBeVisible();
