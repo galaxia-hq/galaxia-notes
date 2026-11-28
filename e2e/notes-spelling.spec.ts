@@ -10,11 +10,11 @@ import { binPage, call, caretIn, newPage, openNotes } from "./notes-home";
 
 const FIXES: Record<string, string[]> = { teh: ["the", "tech", "ten"], wrold: ["world", "wold"], zzxq: [] };
 
-/** The desktop app's preload, as the dashboard's page sees it: a spellchecker knowing FIXES' words misspelled, until
+/** The desktop app's preload, as the platform's page sees it: a spellchecker knowing FIXES' words misspelled, until
  * one is added to the dictionary. */
 async function asInTheApp(page: Page) {
   await page.addInitScript((fixes: Record<string, string[]>) => {
-    if (window.top !== window) return; // (the dashboard's page only: apps' panels get none)
+    if (window.top !== window) return; // (the platform's page only: apps' panels get none)
     const learned: string[] = [];
     const known = (w: string) => w in fixes && !learned.includes(w);
     Object.assign(window, {

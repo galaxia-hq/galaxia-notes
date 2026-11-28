@@ -180,7 +180,7 @@ function replyBox(id) {
     el("button", { type: "button", title: "Send", "aria-label": "Send", html: SVG.send, onclick: go }));
 }
 // What an actor asks, in the conversation about the block it was sent: answered here, as Chat answers it, where the
-// dashboard's terminal
+// platform's terminal
 // has the question and nothing was typed there since (`answerable`) -- a permission (allow, deny), or one question
 // picked from its options; anything else in its Chat.
 function askCard(a, ask, b, ro) {

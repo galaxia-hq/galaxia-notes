@@ -1,7 +1,7 @@
-// Notes' browser tests, as an app's own repository runs them (application_layer/testing/README.md): a dashboard of
+// Notes' browser tests, as an app's own repository runs them (application_layer/testing/README.md): a platform of
 // an installed Galaxia, on its test home, with this folder installed as an app and no other (`serve --app .`), and
 // Galaxia's Playwright helpers linked in at e2e/galaxia (`e2e_path --link`). GALAXIA_PYTHON: the Python Galaxia is
-// installed in (default python3); GALAXIA_E2E_PORT: the first dashboard's port (one an engine: this, and the two
+// installed in (default python3); GALAXIA_E2E_PORT: the first platform's port (one an engine: this, and the two
 // after it).
 //
 // A test that can't run in an engine skips it there, saying why (`skipIn`):
@@ -22,7 +22,7 @@ const USE = {
   timezoneId: "UTC",
   trace: "retain-on-failure" as const,
 };
-// A dashboard, on a home of its own, for each engine (PORT, PORT + 1, PORT + 2): the notebook one engine's tests write in
+// A platform, on a home of its own, for each engine (PORT, PORT + 1, PORT + 2): the notebook one engine's tests write in
 // is not the next's (a page made with the same ids, a line's conversation, as frontend/'s browser tests have it).
 const ENGINES = [
   ["chromium", { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL || undefined }],
@@ -32,7 +32,7 @@ const ENGINES = [
 
 export default defineConfig({
   testDir: "e2e",
-  workers: 1, // one dashboard, one home, an engine
+  workers: 1, // one platform, one home, an engine
   projects: ENGINES.map(([name, device], i) => ({
     name,
     use: { ...device, ...USE, baseURL: `http://127.0.0.1:${PORT + i}` },

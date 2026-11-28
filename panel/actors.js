@@ -15,7 +15,7 @@ import { drawAgentsPage } from "./agents.js";
 
 export let crew = { agents: [], harnesses: [], start: "", home: "" };
 let crewSig = "", crewKnown = false;                    // (not yet: an actor not found is not known gone)
-// (`group`: the group's actors as the dashboard's list shows them, galaxia.ui.actors' -- {agents, harnesses, start_cwd,
+// (`group`: the group's actors as the platform's list shows them, galaxia.ui.actors' -- {agents, harnesses, start_cwd,
 // home_dir, cwd})
 export function takeActors(group) {
   if (group) crewKnown = true;
@@ -45,7 +45,7 @@ export function face(a, size = 18, lead = false) {
   return el("img", { class: `face${lead || isLead(a) ? " lead" : ""}`, src: `${DASH}/avatars/${name.split("/").map(encodeURIComponent).join("/")}.svg`,
     alt: "", width: String(size), height: String(size), draggable: "false" });
 }
-// How an actor stands, in a word, as the dashboard's list says it: [class, words]
+// How an actor stands, in a word, as the platform's list says it: [class, words]
 const WORDS = { running: ["work", "Working"], building: ["work", "Starting"], background: ["work", "In the background"],
   asking: ["ask", "Needs you"], error: ["bad", "Error"], failed: ["bad", "Failed"], finished: ["done", "Done"],
   closed: ["idle", "Closed"], idle: ["idle", "Idle"] };

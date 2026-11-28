@@ -1,6 +1,6 @@
 // Notes: the picker -- who a line goes to, and with what.
 // `@` typed at a word's start in a block (as `/` opens the block menu), or its Assign / Ask button: the gatherer agent,
-// the actors (not closed ones, but saved ones), a new actor on each harness the dashboard runs here -- and, above
+// the actors (not closed ones, but saved ones), a new actor on each harness the platform runs here -- and, above
 // them, a box for what to add to the line (instructions it doesn't say yet), sent with it. What is typed after the @
 // narrows the agents, Tab goes into the box; ↑↓ pick, ↵ sends (⇧↵ a new line in the box), Esc closes. Opened by the
 // button, the box has the keys at once.

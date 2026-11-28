@@ -10,7 +10,7 @@ export const CLAUDE_CH = "5f0c2a2e-8d1b-4c7e-9a3f-1b2c3d4e5f60";
 export const CODEX_CH = "019a1f2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 
 /** The messages the panel sends the actors (galaxia.agents.send, over its own connection), held by Galaxia's holdCalls
- * and answered as the dashboard answers one ({channel}): the test home's actors have no terminal to type into. Set
+ * and answered as the platform answers one ({channel}): the test home's actors have no terminal to type into. Set
  * before the panel opens. -> each one held, {call, args: {channel, text}}, as it comes. */
 export const holdSends = (page: Page) => holdCalls(page, { "agents.send": (args) => ({ channel: args.channel }) });
 

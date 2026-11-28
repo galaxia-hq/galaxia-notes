@@ -22,7 +22,7 @@ let figmaToken = { token: false, who: "" };
 const figView = new Map();                               // block id -> "snap" | "live": as the reader picked
 const snapAsked = new Map(), snapErr = new Map(), unloaded = new Set();
 let sizing = null, dropAt = null;
-let theme = null;                                        // the dashboard's (galaxia.ui.theme): {mode, vars}
+let theme = null;                                        // the platform's (galaxia.ui.theme): {mode, vars}
 const dark = () => !!(theme && theme.mode === "dark");
 // a picture kept, as an <img> loads it (a URL the page loads by itself: galaxia.url)
 const fileUrl = (name) => galaxia.url(`file/${encodeURIComponent(name)}`);
@@ -267,7 +267,7 @@ function tokenBox(rect) {
       bad.hidden = true;
       let got;
       try { got = await galaxia.request("figma/token", { token }); }
-      catch (e) { got = { error: e.status ? e.message : "The dashboard didn't respond" }; }
+      catch (e) { got = { error: e.status ? e.message : "The platform didn't respond" }; }
       if (got.error) { bad.textContent = got.error; bad.hidden = false; return; }
       figmaToken = { token: !!token, who: got.who || "" };
       closePop();

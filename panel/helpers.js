@@ -65,7 +65,7 @@ export const clean = (h) => DOMPurify.sanitize((h || "").replace(/\u200b/g, ""),
 export const plainOf = (h) => { const t = document.createElement("template"); t.innerHTML = (h || "").replace(/<br>/g, "\n"); return t.content.textContent; };
 export const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 export const now = () => Date.now() / 1000;
-export const DASH = new URLSearchParams(location.search).get("host") || "";   // the dashboard's origin: its avatars
+export const DASH = new URLSearchParams(location.search).get("host") || "";   // the platform's origin: its avatars
 export const AGENTS = "@agents";                       // the Agents page (no page of the notebook: never an id)
 export const WORK = "@work", LOG = "@logbook";         // the Work page, the Logbook (nor these)
 export const SPECIAL = [WORK, LOG, AGENTS];

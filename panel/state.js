@@ -1,10 +1,10 @@
-// What more than one of the panel's modules changes: the dashboard reached (`galaxia`), the notebook as this panel has it,
+// What more than one of the panel's modules changes: the platform reached (`galaxia`), the notebook as this panel has it,
 // the page open, the line whose conversation is open, and a few flags of the keys and the pointer. A module can't
 // assign another's bindings: each is changed here, by its setter, and read where it is imported (a live binding, as
 // it is now).
 import { rid } from "./helpers.js";
 
-export let galaxia = null;                               // the dashboard, through the panel kit (start.js connects it):
+export let galaxia = null;                               // the platform, through the panel kit (start.js connects it):
 export function setGalaxia(x) { galaxia = x; }           // its backend's routes asked with galaxia.request
 export const ME = `p${rid()}`;                           // this panel: its own batches come back marked with it
 // this browser's own (per instance): what the reader left open, and the like

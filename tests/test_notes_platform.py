@@ -1,13 +1,13 @@
-"""Notes against a real dashboard (application_layer.testing): installed from this folder, its backend a process of its
-own, started by the dashboard as it is first needed -- an agent's tool call goes to it and the change is told to the
+"""Notes against a real platform (application_layer.testing): installed from this folder, its backend a process of its
+own, started by the platform as it is first needed -- an agent's tool call goes to it and the change is told to the
 instance's panels; its panel's routes reach it on the app's own origin; a picture it keeps is served from its data
-folder by the dashboard, ranges and all."""
+folder by the platform, ranges and all."""
 import os
 import struct
 import unittest
 import zlib
 
-from application_layer.testing import Dashboard, HomeBase, Panel
+from application_layer.testing import Platform, HomeBase, Panel
 
 from notes_backend import FOLDER
 
@@ -20,10 +20,10 @@ def png(w=3, h=2):
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-class DashboardTest(HomeBase):
+class PlatformTest(HomeBase):
     def setUp(self):
         super().setUp()
-        self.d = Dashboard(apps=[FOLDER]).within(self)
+        self.d = Platform(apps=[FOLDER]).within(self)
         self.inst = self.d.open("notes", "g")
 
     def test_its_process_answers_an_agents_tool_and_its_panels_are_told_in_order(self):

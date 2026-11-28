@@ -1,4 +1,4 @@
-/* The Notes panel, in the dashboard's colours (the SDK sets them on :root): a sidebar of pages, and the page open. */
+/* The Notes panel, in the platform's colours (the SDK sets them on :root): a sidebar of pages, and the page open. */
 :root {
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --accent: #2383e2;

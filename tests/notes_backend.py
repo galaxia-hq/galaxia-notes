@@ -1,5 +1,5 @@
 """The Notes backend as its unit tests drive it: its setup(galaxia) given galaxia_app's FakeGalaxia's object -- an
-in-memory Galaxia that serves every call over the protocol itself and checks each against app.toml, as the dashboard
+in-memory Galaxia that serves every call over the protocol itself and checks each against app.toml, as the platform
 does -- in the shapes the tests read: a tool's answer a ToolResult, a panel's request its Response, what the backend
 told the panels in order.
 

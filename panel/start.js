@@ -1,4 +1,4 @@
-// The panel, started (by notes.js, its entry): connected to the dashboard (the panel kit's galaxia), the page's editor made
+// The panel, started (by notes.js, its entry): connected to the platform (the panel kit's galaxia), the page's editor made
 // (editor.js: its own listeners on the lines, first), each module's listeners set
 // -- in the order the panel has always set them: a key the picked lines take is one the line's own handler left, and
 // the like -- then the notebook read, the batches heard meanwhile applied, the page the reader left open shown again,
