@@ -2,9 +2,9 @@
 // drag from one line's words into others, a box dragged beside them, Shift+click, Esc and Shift+↑↓, ⌘A twice -- then
 // deleted (and brought back), indented, moved, duplicated, copied and pasted, or sent to an agent as one message.
 import type { FrameLocator, Page } from "@playwright/test";
-import { caretAt, expect, skipIn, streamsAsRequests, SYNTHETIC_PASTE, test } from "./galaxia/test";
+import { caretAt, expect, skipIn, SYNTHETIC_PASTE, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, open } from "./galaxia/home";
-import { allSaved, binPage, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, holdSends, homeAs, newPage, openNotes } from "./notes-home";
 
 /** The open page's lines: what each says. */
 const lines = (panel: FrameLocator) =>
@@ -219,17 +219,14 @@ test("lines picked with a box go to an agent as one message naming each; they sh
 }) => {
   let channel = "";
   let fake: ((a: Record<string, unknown>) => void) | null = null;
-  await page.route("**/api/home", async (route) => {
-    const home = await (await route.fetch()).json();
+  await homeAs(page, (home) => {
     const a = home.gatherers
       .find((g: { name: string }) => g.name === GATHERER)
       .agents.find((x: { harness: string }) => x.harness === "claude");
     channel = a.channel;
     if (fake) fake(a);
-    await route.fulfill({ json: home });
-  });
-  await streamsAsRequests(page);
-  await page.route("**/api/stream*", (route) => route.abort()); // the home as faked, not changed after
+    return home;
+  }); // (held still: the home as faked, not changed after)
   const sent = await holdSends(page);
   // the agent's reports, as the notebook would have them once it filed them: on the lines named, read on a reload
   let reports: Record<string, string> = {};

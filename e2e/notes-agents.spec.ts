@@ -3,9 +3,9 @@
 // it went to and how it stands, its conversation beside the page; the Agents page and an `agents` block. What reaches the
 // actor is the panel's galaxia.agents.send, held here (Galaxia's holdCalls): the test home's actors have no terminal to
 // type into.
-import { expect, holdCalls, Refusal, streamsAsRequests, test } from "./galaxia/test";
+import { expect, holdCalls, Refusal, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, NOW, open } from "./galaxia/home";
-import { allSaved, binPage, CLAUDE_CH, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, CLAUDE_CH, holdSends, homeAs, newPage, openNotes } from "./notes-home";
 
 /** Every message the panel sends an actor, held and kept: {channel, text}. */
 
@@ -171,17 +171,14 @@ test("one actor on two lines: the line it is on now works and asks, the other is
 }) => {
   let channel = "";
   let fake: ((a: Record<string, unknown>) => void) | null = null;
-  await page.route("**/api/home", async (route) => {
-    const home = await (await route.fetch()).json();
+  await homeAs(page, (home) => {
     const a = home.gatherers
       .find((g: { name: string }) => g.name === GATHERER)
       .agents.find((x: { harness: string }) => x.harness === "claude");
     channel = a.channel;
     if (fake) fake(a);
-    await route.fulfill({ json: home });
-  });
-  await streamsAsRequests(page);
-  await page.route("**/api/stream*", (route) => route.abort()); // the home as faked, not changed after
+    return home;
+  }); // (held still: the home as faked, not changed after)
   const held = await holdCalls(page, {
     "agents.send": (args) => ({ channel: args.channel }),
     "agents.answer": () => null,

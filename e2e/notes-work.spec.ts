@@ -3,9 +3,9 @@
 // to-do one ticked, which then folds away on its page, a fold saying where -- and the Logbook keeps it. An agent's report is faked into the notebook the panel reads (the test
 // home's actors have no session to call notes_report from); what reaches an actor is the panel's galaxia.agents.send, held here.
 import type { FrameLocator, Page } from "@playwright/test";
-import { expect, streamsAsRequests, test } from "./galaxia/test";
+import { expect, test } from "./galaxia/test";
 import { CLAUDE, GATHERER, open } from "./galaxia/home";
-import { allSaved, binPage, caretIn, holdSends, newPage, openNotes } from "./notes-home";
+import { allSaved, binPage, caretIn, holdSends, homeAs, newPage, openNotes } from "./notes-home";
 
 const row = (panel: FrameLocator, text: string) =>
   panel.locator("#blocks > .blk", { has: panel.locator(".tx", { hasText: new RegExp(`^${text}\\s*$`) }) });
@@ -25,17 +25,14 @@ async function type(page: Page, ...words: string[]) {
 /** The test home's Claude actor, faked as `fake` says when set; its channel. The home read once a load, not streamed. */
 async function fakeActor(page: Page) {
   const it = { channel: "", fake: null as ((a: Record<string, unknown>) => void) | null };
-  await page.route("**/api/home", async (route) => {
-    const home = await (await route.fetch()).json();
+  await homeAs(page, (home) => {
     const a = home.gatherers
       .find((g: { name: string }) => g.name === GATHERER)
       .agents.find((x: { harness: string }) => x.harness === "claude");
     it.channel = a.channel;
     if (it.fake) it.fake(a);
-    await route.fulfill({ json: home });
-  });
-  await streamsAsRequests(page);
-  await page.route("**/api/stream*", (route) => route.abort());
+    return home;
+  }); // (held still: the home as faked, not changed after)
   return it;
 }
 

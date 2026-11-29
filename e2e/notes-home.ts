@@ -124,3 +124,22 @@ export async function binPage(panel: FrameLocator, title: string) {
   // page closes may land after the next test of that title has looked in the trash
   await expect(panel.locator("#saved")).toHaveText("Saved");
 }
+
+/** A home as a test changes it: JSON, read as it comes. */
+type Home = ReturnType<typeof JSON.parse>;
+/** The home the page follows as `change` makes it, held still from its first, as a load reads it (not changed after):
+ * on the page's own connection (the system tier's home.watch: Galaxia's shipped pageHomeAs) -- or, a Galaxia from
+ * before it ships one (galaxia/connection.ts), its GET /api/home, its streams held back. Before the page opens. */
+export async function homeAs(page: Page, change: (home: Home) => Home) {
+  type Connection = {
+    pageHomeAs?: (page: Page, change: (home: Home) => Home, o: { still: boolean }) => Promise<unknown>;
+  };
+  const connection = (await import("./galaxia/connection").catch(() => null)) as Connection | null;
+  if (connection?.pageHomeAs) return void (await connection.pageHomeAs(page, change, { still: true }));
+  await page.route("**/api/home", async (route) => {
+    await route.fulfill({ json: change(await (await route.fetch()).json()) });
+  });
+  const galaxia = (await import("./galaxia/test")) as unknown as { streamsAsRequests: (page: Page) => Promise<void> };
+  await galaxia.streamsAsRequests(page);
+  await page.route("**/api/stream*", (route) => route.abort());
+}
