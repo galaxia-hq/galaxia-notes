@@ -12,7 +12,7 @@ backend is the Python package `galaxia_notes` (`python -m galaxia_notes.backend`
 From Galaxia's Apps page, or:
 
 ```sh
-ag apps install https://github.com/szeighami/galaxia-notes
+galaxia apps install https://github.com/szeighami/galaxia-notes
 ```
 
 Galaxia shows what the app may do and asks before it installs it.
@@ -32,7 +32,7 @@ corepack pnpm exec playwright install chromium firefox webkit
 
 Galaxia installed with `-e` from a checkout builds its platform's page when the platform first starts; build it once
 before the browser tests: `python -m application_layer.server.page_build`. To try the app in a platform of your
-own, add the folder holding this one to `AG_APPS_PATH` and restart the platform.
+own, add the folder holding this one to `GALAXIA_APPS_PATH` (`AG_APPS_PATH` before Galaxia's step 21) and restart the platform.
 
 Its panel's libraries (ProseMirror, DOMPurify) are a committed bundle, `panel/vendor/`. To build them
 again: `cd src && npm ci && npm run build`.
