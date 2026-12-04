@@ -1,4 +1,4 @@
-"""Notes against a real platform (application_layer.testing): installed from this folder, its backend a process of its
+"""Notes against a real platform (galaxia.testing): installed from this folder, its backend a process of its
 own, started by the platform as it is first needed -- an agent's tool call goes to it and the change is told to the
 instance's panels; its panel's routes reach it on the app's own origin; a picture it keeps is served from its data
 folder by the platform, ranges and all."""
@@ -7,7 +7,7 @@ import struct
 import unittest
 import zlib
 
-from application_layer.testing import Platform, HomeBase, Panel
+from galaxia.testing import Platform, HomeBase, Panel
 
 from notes_backend import FOLDER
 

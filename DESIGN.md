@@ -10,7 +10,7 @@ to reach into another. The notebook (`galaxia_notes/notebook.py`), the agents' t
 
 ## ProseMirror, a committed ES module bundle
 
-`src/` is to the Notes panel what `application_layer/app_kit/fileedit/src/` is to the Files and LaTeX editors' CodeMirror: a
+`src/` is to the Notes panel what galaxia-fileedit's `panel-src/` is to the Files and LaTeX editors' CodeMirror: a
 `package.json` pinning `prosemirror-model`, `-state`, `-view`, `-transform` and `-commands` (only what the panel uses:
 not `-keymap`, `-inputrules` or `-history`), its `package-lock.json`, an `entry.mjs` re-exporting what the panel
 uses, and a `build.mjs` running esbuild with `format: "esm"` into `panel/vendor/prosemirror.js`

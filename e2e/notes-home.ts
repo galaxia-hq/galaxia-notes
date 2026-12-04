@@ -4,7 +4,7 @@ import type { FrameLocator, Locator, Page } from "@playwright/test";
 import { expect, holdCalls } from "./galaxia/test";
 import { GATHERER } from "./galaxia/home";
 
-/** The test home's actors' channels (application_layer/testing/home.py's ACTORS): the Claude Code one, named CLAUDE,
+/** The test home's actors' channels (galaxia/testing/home.py's ACTORS): the Claude Code one, named CLAUDE,
  * and the Codex one. */
 export const CLAUDE_CH = "5f0c2a2e-8d1b-4c7e-9a3f-1b2c3d4e5f60";
 export const CODEX_CH = "019a1f2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
