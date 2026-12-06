@@ -1,7 +1,7 @@
 // Notes: the gatherer's actors (galaxia.ui.actors), to send lines to -- who they are and how they stand; whom a line
 // went to (its calls) and how a work item stands with each; work items ended, opened again or marked; and what the
 // bar says.
-import { $, AGENTS, clock, DASH, el, esc, now, oneLine, short, since, UNSENT } from "./helpers.js";
+import { $, AGENTS, clock, DASH, el, esc, now, oneLine, saidOf, short, since, UNSENT } from "./helpers.js";
 import { current, galaxia, ready, sayTimer, setSayTimer } from "./state.js";
 import { live } from "./model.js";
 import { change } from "./send.js";
@@ -191,7 +191,9 @@ export async function cancel(bs) {
     const text = `(From my Notes, page ${JSON.stringify(p.title || "Untitled")}, ${many ? `blocks ${them.map((b) => b.id).join(", ")}` : `block ${them[0].id}`}.`
       + ` The user canceled ${many ? "these lines" : "this line"}: stop any work on ${it}, and don't report on ${it}.)`
       + `\n\nCanceled: ${them.map((b) => oneLine(b.type === "code" ? esc(b.text) : b.text, 200)).join("; ")}`;
-    try { await galaxia.agents.send(to, text); } catch (e) { return say(`Canceled, but couldn't tell the agent to stop: ${e.message}`, true); }
+    const what = `Canceled: ${them.map((b) => oneLine(b.type === "code" ? esc(b.text) : b.text, 200)).join("; ")}`;
+    try { await galaxia.agents.send(to, text, saidOf("stop", p, them.map((b) => b.id), { what })); }
+    catch (e) { return say(`Canceled, but couldn't tell the agent to stop: ${e.message}`, true); }
   }
   say(bs.length === 1 ? "Canceled" : `Canceled ${bs.length} lines`);
 }

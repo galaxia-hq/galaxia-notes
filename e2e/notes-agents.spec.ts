@@ -35,6 +35,11 @@ test("a to-do sent to an actor with @ goes as the user's message, says who it we
     `(From my Notes, page "Ship", block ${id}. When you're done, report back with notes_report, in one to ` +
       "three lines.)\n\nFix the parser",
   );
+  // (1.11) what it is, kept by Galaxia as the user's words Notes carries: a line, from its page
+  expect(sent[0].args).toMatchObject({
+    kind: "line",
+    fields: { page: "Ship", page_id: expect.any(String), item: id, words: "Fix the parser" },
+  });
   await expect(row.locator(".tx")).toHaveText("Fix the parser "); // the @ and what followed it taken out
   const chip = row.locator(".sent .chip");
   await expect(chip).toHaveAttribute("aria-label", new RegExp(`^${CLAUDE}: `)); // who, on hover: its avatar and status shown
@@ -62,6 +67,7 @@ test("a to-do sent to an actor with @ goes as the user's message, says who it we
     `(A reply in my Notes, page "Ship", block ${id}. Report back with notes_report when you're done.)\n\n` +
       "Also the lexer",
   );
+  expect(sent[1].args).toMatchObject({ kind: "reply", fields: { page: "Ship", item: id, words: "Also the lexer" } });
   await expect(convo.locator(".msg.you .bub")).toHaveText(["Fix the parser", "Also the lexer"]);
   await expect(box).toHaveValue("");
   await expect(row.locator(".sent .talk")).toHaveText("2");

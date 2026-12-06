@@ -75,3 +75,7 @@ export const since = (t) => { const d = Math.max(0, now() - (t || now())); retur
   : d < 86400 ? `${Math.round(d / 3600)}h` : `${Math.round(d / 86400)}d`; };
 export const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 export const oneLine = (h, n = 120) => { const t = plainOf(h).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+// (1.11) What a message about lines of page `p` is, as Galaxia keeps it (agents.send's kind and fields): its kind of the
+// app's [[messages]], the page's title and id, the lines' ids (`item`), and the rest (`more`: the user's words, say).
+export const saidOf = (kind, p, ids, more = {}) =>
+  ({ kind, fields: { page: p.title || "Untitled", page_id: p.id, item: ids.join(", "), ...more } });

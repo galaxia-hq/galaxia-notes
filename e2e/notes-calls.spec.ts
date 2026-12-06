@@ -105,6 +105,11 @@ test("an agent taken off a line is told to leave it, keeps its tab, and the line
     `(From my Notes, page "Taken back", block ${id}. The user took this line back from you: stop any work on it, ` +
       "and don't report on it.)\n\nTaken back: Rename the flag",
   );
+  // (1.11) the app's own notice, not the user's words: which line, and what of it
+  expect(sent[2].args).toMatchObject({
+    kind: "stop",
+    fields: { page: "Taken back", item: id, what: "Taken back: Rename the flag" },
+  });
   await expect(row.locator(".sent .chip")).toHaveCount(1);
   await expect(row.locator(".sent .chip")).toHaveAttribute("aria-label", new RegExp(`^${CLAUDE}: `));
   await expect(convo.locator(".cv-tab")).toHaveCount(2);

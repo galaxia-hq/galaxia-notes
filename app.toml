@@ -9,7 +9,7 @@ description = "pages of to-dos, lists and notes"
 instances = "one"
 access = "group"
 mark = "mark.svg"
-galaxia = "1.2"
+galaxia = "1.11"
 folded = "Its notes go under a page named {from} in the notes of {to}."
 instructions = """Notes is the user's notebook for this gatherer, which they keep in the platform: pages of to-dos,
 lists and notes (pages can sit under other pages). When the user mentions their notes, to-dos, lists or a page of
@@ -58,6 +58,29 @@ stop any work on it, and don't report on it."""
 when = 'my Notes, page "'
 pattern = '^(?=\((?:From|A reply in) my Notes, page "(?:[^"\\]|\\.)*", blocks? [a-z0-9]+[^)]*\)\s*([\s\S]*)$)\((?:From|A reply in) my Notes, page "((?:[^"\\]|\\.)*)", blocks? ([a-z0-9]+(?:, [a-z0-9]+)*)'
 otherwise = "A line from the notes"
+
+# (1.11) What its messages are, as Chat and the list say them: a line the user sent, or their reply on one -- the user's
+# own words (yours), from a page, linked back to it; the note that an agent was taken off a line, the app's own (a
+# notice). [asked] above reads a message stored before, and the first one an actor it starts is given.
+[[messages]]
+kind = "line"
+shape = "yours"
+by_user = true
+line = "{page}"
+open = "ag://notes/page/{page_id}"
+
+[[messages]]
+kind = "reply"
+shape = "yours"
+by_user = true
+line = "{page}"
+open = "ag://notes/page/{page_id}"
+
+[[messages]]
+kind = "stop"
+shape = "notice"
+line = "{page}: {what}"
+open = "ag://notes/page/{page_id}"
 
 [[links]]
 form = "page/<id>"
