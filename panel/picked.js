@@ -94,9 +94,11 @@ export function drawPicked() {
         onclick: (ev) => linesMenu(ev.currentTarget.getBoundingClientRect()) }));
   }
   bar.hidden = false;
-  const first = rowOf(ids[0]);
-  bar.style.top = `${Math.max(0, first.offsetTop - bar.offsetHeight - 4)}px`;
-  bar.style.left = `${box.offsetLeft + box.offsetWidth - bar.offsetWidth}px`;
+  // just above the first picked line, at the lines' right edge: measured from the page the bar is placed in (a line's
+  // offsetTop counts from the lines' box, which is positioned too, so it alone put the bar a title's height too high)
+  const pageAt = bar.offsetParent.getBoundingClientRect(), firstAt = rowOf(ids[0]).getBoundingClientRect(), linesAt = box.getBoundingClientRect();
+  bar.style.top = `${Math.max(0, firstAt.top - pageAt.top - bar.offsetHeight - 4)}px`;
+  bar.style.left = `${linesAt.right - pageAt.left - bar.offsetWidth}px`;
 }
 // a line as its copy has it: a new id, and nothing of whom it was sent to or how it was ended
 export const copyOf = ({ calls: _calls, to: _to, sent: _sent, thread: _thread, extra: _extra, group: _group, work: _work, ended: _ended, ended_at: _at,

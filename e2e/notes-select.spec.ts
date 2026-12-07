@@ -60,6 +60,13 @@ test("lines picked by a drag from one line into others are deleted together, and
   await expect.poll(() => pickedLines(panel)).toEqual(["two", "three"]);
   await expect(panel.locator("#pk-bar")).toBeVisible();
   await expect(panel.locator("#pk-bar .pk-n")).toHaveText("2 lines");
+  // the bar just above the first line picked, at the lines' right edge (not a title's height above it)
+  const bar = (await panel.locator("#pk-bar").boundingBox())!;
+  const two = (await row(panel, "two").boundingBox())!;
+  const blocks = (await panel.locator("#blocks").boundingBox())!;
+  expect(two.y - (bar.y + bar.height)).toBeGreaterThanOrEqual(0);
+  expect(two.y - (bar.y + bar.height)).toBeLessThanOrEqual(8);
+  expect(Math.abs(bar.x + bar.width - (blocks.x + blocks.width))).toBeLessThanOrEqual(1);
   await expect(panel.locator("#blocks")).toBeFocused(); // the page's keys: no caret in a line, the lines not editable
   await expect(panel.locator("#blocks")).toHaveAttribute("contenteditable", "false");
 
