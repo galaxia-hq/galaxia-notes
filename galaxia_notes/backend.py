@@ -1,6 +1,6 @@
 """Notes' backend: a plain program, run as its manifest says (`python -m galaxia_notes.backend`, in the app's folder) --
 `setup(galaxia)` registers what it answers on the `galaxia` object (connect()'s, or a test's FakeGalaxia's), then
-`galaxia.run()` serves it. Each gatherer's notebook (notebook.py), kept in a file of the app's data folder, changed by
+`galaxia.run()` serves it. One notebook (notebook.py), kept in the app's data folder, is changed by
 its panels' ops and by agents' tools, each change told to every open panel in the order it was made.
 
 Its panel's requests, each a route (the panel's galaxia.request):
@@ -28,7 +28,7 @@ behind it only after it. A batch of a leaving request refused whole has each of 
 would have done (each named `<batch>.<n>`, as the panel names them): no panel is left to, and only the op refused is
 lost.
 
-Pictures (notebook.py, PICTURES) are kept in one folder for every gatherer's notebook. notes_read gives an agent the
+Pictures (notebook.py, PICTURES) are kept in one folder for the notebook. notes_read gives an agent the
 pictures of the page it reads with its words (MAX_SHOWN of them); notes_add and notes_change take `![caption](a file)`
 (read in from the agent's folder) and a Figma link alone on a line.
 
@@ -41,14 +41,14 @@ finished, and what it made (refused from an agent the user took the line back fr
 says."""
 import base64
 import functools
+import logging
 import os
 import threading
 import time
-import urllib.parse
 from collections import OrderedDict
 from typing import Callable, Dict, List, Optional, Tuple
 
-from galaxia_app import Caller, Here, Invalid, NotFound, Response, ToolResult, connect
+from galaxia_app import Caller, GalaxiaError, Here, Invalid, NotFound, Response, ToolResult, connect
 
 from galaxia_notes import media
 from galaxia_notes import notebook as nb
@@ -59,21 +59,14 @@ TABLES_READ = 200
 MAX_SHOWN_BYTES = 3_700_000
 #: how many of a notebook's latest batches from its panels are remembered by name: one sent again is taken once
 TAKEN = 2_000
+LOG = logging.getLogger(__name__)
 #: how a picture is served: as itself, never a page that runs (an SVG opened on its own)
 PICTURE_HEADERS = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"}
 
 
 def setup(galaxia) -> "Notes":
     """Notes' handlers, registered on `galaxia` -> what it keeps (Notes), for a test to look into."""
-    notes = Notes(galaxia.data.folder())
-
-    @galaxia.instances.on_open
-    def opened(here, args):
-        return {"title": here.instance.gatherer}
-
-    @galaxia.instances.on_folded
-    def folded(here, was, title):
-        notes.fold(here, was, title)
+    notes = Notes(galaxia, galaxia.data.folder())
 
     # -- its agents' tools
 
@@ -97,7 +90,7 @@ def setup(galaxia) -> "Notes":
 
     @galaxia.requests.get("state")
     def state(here, query):
-        return notes.book(here.instance.gatherer).state()
+        return notes.book.state()
 
     @galaxia.requests.post("ops")
     @_invalid
@@ -143,41 +136,45 @@ def setup(galaxia) -> "Notes":
 
 
 class Notes:
-    """What the backend keeps: each gatherer's notebook (read once from its file), the batches its panels sent lately,
-    the pictures and Figma, and the tables each agent last read."""
+    """The user's notebook, shared by the app's panels and the agents that can use them."""
 
-    def __init__(self, folder: str):
-        self.folder = folder
-        self._books: Dict[str, nb.Notebook] = {}
+    def __init__(self, galaxia, folder: str):
+        self.galaxia = galaxia
+        self.book = nb.shared_notebook(folder)
         self._lock = threading.Lock()
-        #: each notebook's batches from its panels taken lately, by name: "" applied, else why it was refused
-        self._taken: Dict[str, "OrderedDict[str, str]"] = {}
+        self._taken: "OrderedDict[str, str]" = OrderedDict()
         self.files = media.Files(os.path.join(folder, "files"))
         self.figma = media.Figma(folder)
         self._snapping: set = set()
-        #: the tables each agent last read, (gatherer, channel, block) -> nb.table_seen: what an agent changed, when it
-        #: writes one over, told apart from what the user changed since (the latest TABLES_READ kept)
-        self.tables_read: "OrderedDict[Tuple[str, str, str], dict]" = OrderedDict()
+        #: the last table each agent read, keyed by its channel and the table's id
+        self.tables_read: "OrderedDict[Tuple[str, str], dict]" = OrderedDict()
 
-    # -- the notebooks
-
-    def book(self, gatherer: str) -> nb.Notebook:
-        """The gatherer's notebook, read once from its file."""
-        with self._lock:
-            got = self._books.get(gatherer)
-            if got is None:
-                name = urllib.parse.quote(gatherer, safe="") or "_"
-                got = self._books[gatherer] = nb.Notebook(os.path.join(self.folder, f"{name}.json"))
-            return got
+    def _tell(self, here: Here, message: dict) -> None:
+        """Send a saved edit to all panels using this backend's notebook."""
+        try:
+            instances = self.galaxia.instances.list()
+        except GalaxiaError as exc:
+            LOG.warning("Could not list Notes instances: %s", exc)
+            instances = []
+        origin = next((i for i in instances if i["id"] == here.instance.id), {})
+        machine = origin.get("machine") or "local"
+        panels = [here.panels]
+        panels.extend(self.galaxia.at(i).panels for i in instances
+                      if i["id"] != here.instance.id and (i.get("machine") or "local") == machine)
+        for panel in panels:
+            try:
+                panel.tell(message)
+            except GalaxiaError as exc:
+                LOG.warning("Could not send a saved Notes edit to a panel: %s", exc)
 
     def change(self, here: Here, ops: list, by: str, agent: Optional[str] = None, quiet: bool = False) -> int:
-        """`ops` applied to the instance's notebook and told to its panels, in the order applied (`quiet`: not shown
+        """`ops` applied to the shared notebook and told to its panels, in order (`quiet`: not shown
         as a change someone made -- a snapshot fetched again)."""
-        book = self.book(here.instance.gatherer)
+        book = self.book
         with book.lock:                                       # told in order: no other change between
             version, done = book.apply(ops)
             if done:
-                here.panels.tell({"ops": done, "by": by, "version": version,
+                self._tell(here, {"ops": done, "by": by, "version": version,
                                   **({"agent": agent} if agent else {}),
                                   **({"quiet": True} if quiet else {})})
         return version
@@ -186,9 +183,9 @@ class Notes:
         """A panel's batches, each `(name, ops)`, applied in order -- one already taken skipped -- and the version
         after. One refused raises NotebookError (and says so again when sent again), unless the panel is `leaving`:
         then each of its ops is tried alone, and only the one refused is lost (module doc)."""
-        book = self.book(here.instance.gatherer)
+        book = self.book
         with book.lock:                                       # each name taken once: none applied between
-            taken = self._taken.setdefault(here.instance.gatherer, OrderedDict())
+            taken = self._taken
             for name, ops in batches:
                 was = taken.get(name)
                 if was is None:
@@ -220,44 +217,14 @@ class Notes:
             taken.popitem(last=False)
         return how
 
-    # -- the instance
-
-    def fold(self, here: Here, was: str, title: str) -> None:
-        """The group `was` merged into the instance's (instances.on_folded): the pages of its notebook not in the
-        trash put in the instance's, under a new page named after it (`title`), each under the page it was under --
-        their ids kept, so links to them still work (one the notebook has already given a new id) -- and told to the
-        panels. Its own file is kept as it was."""
-        if was == here.instance.gatherer:
-            return
-        pages = [p for p in self.book(was).state()["pages"] if not p.get("deleted")]
-        if not pages:
-            return
-        taken = {p["id"] for p in self.book(here.instance.gatherer).state()["pages"]}
-        ids = {p["id"]: p["id"] if p["id"] not in taken else nb.new_id() for p in pages}
-        top = nb.new_id()
-        ops: List[dict] = [{"op": "page.new", "page": {"id": top, "title": title}}]
-        todo = pages
-        while todo:                                           # each after the page it is under
-            made = {op["page"]["id"] for op in ops}
-            ready = [p for p in todo if p.get("parent") not in ids or ids[p["parent"]] in made]
-            if not ready:                                     # (pages under each other in a loop: at the new page)
-                ready, todo = todo, []
-            for p in ready:
-                parent = ids[p["parent"]] if p.get("parent") in ids and ids[p["parent"]] in made else top
-                ops.append({"op": "page.new", "page": {"id": ids[p["id"]], "title": p.get("title") or "",
-                                                       "icon": p.get("icon") or "", "parent": parent},
-                            "blocks": p.get("blocks") or []})
-            todo = [p for p in todo if p not in ready]
-        self.change(here, ops, "group")
-
     # -- agents
 
     def tool(self, answer: Callable[[Here, nb.Notebook, dict, Caller], ToolResult], here: Here, args: dict,
              caller: Caller) -> ToolResult:
-        """An agent's call of one of its tools, answered by `answer` with the instance's notebook: what the notebook
+        """An agent's call of one of its tools, answered by `answer` with the shared notebook: what the notebook
         refuses (or a picture), its error."""
         try:
-            return answer(here, self.book(here.instance.gatherer), args, caller)
+            return answer(here, self.book, args, caller)
         except (nb.NotebookError, media.MediaError) as exc:
             return ToolResult.error(str(exc))
 
@@ -266,20 +233,20 @@ class Notes:
         if not args.get("page"):
             return ToolResult.text(book.outline())
         page = self._page(book, args.get("page"))
-        self._read_tables(here, caller, page)
+        self._read_tables(caller, page)
         return ToolResult([{"type": "text", "text": book.markdown(page, caller.channel)}, *self._shown(page)])
 
     def _read(self, here: Here, caller: Caller, book: nb.Notebook, pid: str) -> ToolResult:
         """The page as the agent reads it after its change (its tables as it now has them)."""
         page = book.page(pid)
-        self._read_tables(here, caller, page)
+        self._read_tables(caller, page)
         return ToolResult.text(book.markdown(page))
 
-    def _read_tables(self, here: Here, caller: Caller, page: dict) -> None:
-        with self.book(here.instance.gatherer).lock:
+    def _read_tables(self, caller: Caller, page: dict) -> None:
+        with self.book.lock:
             for b in page.get("blocks", []):
                 if b["type"] == "table":
-                    key = (here.instance.gatherer, caller.channel, b["id"])
+                    key = (caller.channel, b["id"])
                     self.tables_read[key] = nb.table_seen(b)
                     self.tables_read.move_to_end(key)
             while len(self.tables_read) > TABLES_READ:
@@ -368,7 +335,7 @@ class Notes:
     def snap(self, here: Here, bid: str) -> dict:
         """A figma block's snapshot fetched again -- only if Figma changed the file since -- and its name in Figma: the
         block changed (quietly), and {ok}; or {error}, why not (no change made)."""
-        book = self.book(here.instance.gatherer)
+        book = self.book
         found = book.block(bid)
         if found is None or found[1]["type"] != "figma":
             return {"error": "no such Figma frame in the notes"}
@@ -499,7 +466,7 @@ class Notes:
                     made[0]["checked"] = bool(block.get("checked"))
                 if block["type"] == made[0]["type"] == "table":   # a table over one: what the agent changed in it
                     ops = nb.table_ops(page["id"], block, made[0],
-                                      self.tables_read.get((here.instance.gatherer, caller.channel, bid)))
+                                      self.tables_read.get((caller.channel, bid)))
                     if src:
                         ops.append({"op": "block.put", "page": page["id"], "block": {"id": bid, **src}})
                 else:

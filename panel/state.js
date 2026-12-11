@@ -7,10 +7,15 @@ import { rid } from "./helpers.js";
 export let galaxia = null;                               // the platform, through the panel kit (start.js connects it):
 export function setGalaxia(x) { galaxia = x; }           // its backend's routes asked with galaxia.request
 export const ME = `p${rid()}`;                           // this panel: its own batches come back marked with it
-// this browser's own (per instance): what the reader left open, and the like
+// The reader's preferences in this browser, with a fallback for panels opened before Notes was shared.
 export const store = {
-  get(k, d) { try { const v = localStorage.getItem(`notes:${galaxia.instance.id}:${k}`); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(`notes:${galaxia.instance.id}:${k}`, JSON.stringify(v)); } catch { /* storage off: kept for now only */ } },
+  get(k, d) {
+    try {
+      const v = localStorage.getItem(`notes:shared:${k}`) ?? localStorage.getItem(`notes:${galaxia.instance.id}:${k}`);
+      return v === null ? d : JSON.parse(v);
+    } catch { return d; }
+  },
+  set(k, v) { try { localStorage.setItem(`notes:shared:${k}`, JSON.stringify(v)); } catch { /* storage off */ } },
 };
 
 // -- the notebook, as this panel has it (model.js applies an op to it)

@@ -164,7 +164,7 @@ class BackendPictureTest(unittest.TestCase):
         return self.host.call(self.inst, tool, args, self.agent)
 
     def blocks(self, page="Figures"):
-        return self.notes.book("g").page(page)["blocks"]
+        return self.notes.book.page(page)["blocks"]
 
     def settle(self):
         for t in threading.enumerate():

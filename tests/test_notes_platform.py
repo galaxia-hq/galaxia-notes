@@ -45,6 +45,28 @@ class PlatformTest(HomeBase):
         told = panel.item(told_to)                        # told after the agent's, never before
         self.assertEqual((told["version"], told["by"]), (2, "p-one"))
 
+    def test_a_shared_notebook_updates_open_panels_and_survives_a_new_instance(self):
+        other = self.d.open("notes", "other")
+        panels = [Panel(self.d, "notes", instance) for instance in (self.inst, other)]
+        for panel in panels:
+            self.addCleanup(panel.close)
+        streams = [panel.call("ui.on_message")["stream"] for panel in panels]
+
+        status, _, _ = self.d.app_ask("notes", other, "POST", "ops", {"by": "other-panel", "ops": [
+            {"op": "page.new", "page": {"id": "shared1", "title": "Shared plans"}}]})
+        self.assertEqual(status, 200)
+        for panel, stream in zip(panels, streams):
+            self.assertEqual(panel.item(stream)["ops"][0]["page"]["id"], "shared1")
+        result = self.d.post("/api/apps/call", {"app": "notes", "gatherer": "g", "instance": self.inst.id,
+                                                "tool": "read", "args": {}})
+        self.assertFalse(result["isError"], result)
+        self.assertIn("Shared plans", result["content"][0]["text"])
+
+        self.d.post("/api/apps/close", {"gatherer": "other", "instance": other.id})
+        replacement = self.d.open("notes", "other")
+        self.assertNotEqual(replacement.id, other.id)
+        self.assertEqual(self.d.app_get("notes", self.inst, "state"), self.d.app_get("notes", replacement, "state"))
+
     def test_a_picture_it_keeps_is_served_from_its_data_folder(self):
         status, kept, _ = self.d.app_ask("notes", self.inst, "POST", "image", png(5, 4),
                                          headers={"Content-Type": "image/png"})

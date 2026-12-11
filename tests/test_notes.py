@@ -4,6 +4,7 @@ order. The notebook and the markdown are tested directly (notebook.py), the tool
 backend run against galaxia_app's fake Galaxia (notes_backend.py); the panel in the browser (e2e/notes.spec.ts)."""
 import json
 import os
+from pathlib import Path
 import shutil
 import tempfile
 import unittest
@@ -491,7 +492,6 @@ class BackendTest(unittest.TestCase):
         return r.status, json.loads(r.body)
 
     def test_an_agent_makes_a_page_adds_to_it_and_ticks_a_to_do(self):
-        self.assertEqual(self.inst.title, "my gatherer/1")
         err, text = self.call("read")
         self.assertFalse(err)
         self.assertIn("no pages yet", text)
@@ -514,35 +514,41 @@ class BackendTest(unittest.TestCase):
         self.assertEqual([m["version"] for m in self.host.told], [1, 2, 3, 4])
         self.assertEqual({m["by"] for m in self.host.told}, {"agent:chan-1"})
         self.assertEqual({m["agent"] for m in self.host.told}, {"chan-1"})
-        # kept in the app's data folder, the gatherer's name made a file's
-        self.assertEqual(os.listdir(self.dir), ["my%20gatherer%2F1.json"])
+        self.assertTrue(os.path.isfile(os.path.join(self.dir, "notebook", "book.json")))
 
-    def test_a_group_merged_in_brings_its_pages_under_one_named_after_it(self):
-        side = self.host.at(self.host.open("side"))
-        self.notes.change(side, [
+    def test_legacy_notebooks_are_imported_once_with_links_and_trash(self):
+        main_path = os.path.join(self.dir, "my%20gatherer%2F1.json")
+        side_path = os.path.join(self.dir, "side.json")
+        side = nb.Notebook(side_path)
+        side.apply([
             {"op": "page.new", "page": {"id": "plans1", "title": "Plans", "icon": "🗺"},
-             "blocks": [{"id": "link01", "type": "text", "text": '<a href="page:steps1">Steps</a>'}]},
+             "blocks": [{"id": "link01", "text": '<a href="page:steps1">Steps</a>'}]},
             {"op": "page.new", "page": {"id": "steps1", "title": "Steps", "parent": "plans1"}},
-            {"op": "page.new", "page": {"id": "gone01", "title": "Gone"}},
-            {"op": "page.delete", "page": "gone01"}], "user")
-        self.notes.change(self.host.at(self.inst), [{"op": "page.new", "page": {"id": "mine01", "title": "Mine"}},
-                                                    {"op": "page.new", "page": {"id": "steps1", "title": "Mine too"}}],
-                          "user")
-        self.host.fake.told.clear()
-        self.host.fake.folded(self.inst, "side", "Side work")
-        pages = {p["title"]: p for p in self.notes.book("my gatherer/1").state()["pages"]}
-        self.assertEqual(sorted(pages), ["Mine", "Mine too", "Plans", "Side work", "Steps"])     # not the trash's
-        top = pages["Side work"]["id"]
-        self.assertEqual((pages["Side work"]["parent"], pages["Plans"]["parent"]), (None, top))
-        self.assertEqual((pages["Plans"]["id"], pages["Plans"]["icon"]), ("plans1", "🗺"))      # its id kept
-        self.assertNotEqual(pages["Steps"]["id"], "steps1")       # taken here already: a new one
+            {"op": "page.new", "page": {"id": "trash1", "title": "Trashed"}},
+            {"op": "page.new", "page": {"id": "trash2", "title": "Nested trash", "parent": "trash1"}},
+            {"op": "page.delete", "page": "trash1"},
+        ])
+        main = nb.Notebook(main_path)
+        main.apply([
+            {"op": "page.new", "page": {"id": "steps1", "title": "Mine"},
+             "blocks": [{"id": "link01", "text": "Mine"}]},
+        ])
+        os.utime(side_path, (1, 1))
+        original = {path: Path(path).read_bytes() for path in (main_path, side_path)}
+        book = nb.shared_notebook(self.dir)
+        pages = {p["title"]: p for p in book.state()["pages"]}
+        self.assertEqual(set(pages), {"Mine", "Plans", "Steps", "Trashed", "Nested trash"})
+        self.assertEqual(pages["Mine"]["id"], "steps1")
+        self.assertEqual(pages["Plans"]["id"], "plans1")
         self.assertEqual(pages["Steps"]["parent"], "plans1")
-        self.assertEqual(pages["Plans"]["blocks"][0]["id"], "link01")
-        self.assertEqual([m["by"] for m in self.host.told], ["group"])          # told to the panels, once
-        self.assertEqual(len(self.notes.book("side").state()["pages"]), 3)        # its own file as it was
-        self.host.fake.folded(self.inst, "my gatherer/1", "Itself")             # (its own: nothing)
-        self.host.fake.folded(self.inst, "empty", "Nothing")                    # (no pages: nothing)
-        self.assertEqual(len(self.host.told), 1)
+        self.assertNotEqual(pages["Steps"]["id"], "steps1")
+        self.assertNotEqual(pages["Plans"]["blocks"][0]["id"], "link01")
+        self.assertIn(f'page:{pages["Steps"]["id"]}', pages["Plans"]["blocks"][0]["text"])
+        self.assertEqual(pages["Nested trash"]["deleted_with"], "trash1")
+        self.assertTrue(pages["Trashed"]["deleted"])
+        book.apply([{"op": "page.set", "page": "steps1", "title": "Edited after migration"}])
+        self.assertEqual(nb.shared_notebook(self.dir).state(), book.state())
+        self.assertEqual({path: Path(path).read_bytes() for path in original}, original)
 
     def test_an_agent_links_a_line_to_another_page(self):
         err, text = self.call("add", title="Chat", markdown="x")
@@ -602,7 +608,7 @@ class BackendTest(unittest.TestCase):
         self.assertEqual(text, "Reported on the line on “Plans”: the user reviews it there, and says when it is done.")
         err, text = self.call("report", block="aaaaaa01", text="All done.", done=True, results=["ship-it", "a.py"])
         self.assertFalse(err)
-        b = self.notes.book(self.inst.gatherer).block("aaaaaa01")[1]
+        b = self.notes.book.block("aaaaaa01")[1]
         self.assertFalse(b["checked"])                                            # the user's to tick, not its
         self.assertEqual([(x["by"], x["text"], x.get("done", False), x.get("results")) for x in b["thread"]],
                          [("agent:chan-1", "Did it: <b>branch</b> <code>ship-it</code>.<br>Tests pass.", False, None),
@@ -630,14 +636,14 @@ class BackendTest(unittest.TestCase):
         err, text = self.call("report", block="aaaaaa01", text="Did it.")
         self.assertFalse(err)
         self.assertIn("the user took the line on “Plans” back from you", text)
-        self.assertNotIn("thread", self.notes.book(self.inst.gatherer).block("aaaaaa01")[1])
+        self.assertNotIn("thread", self.notes.book.block("aaaaaa01")[1])
         self.agent = Caller(channel="chan-2", gatherer="my gatherer/1")              # the one it is with now
         err, text = self.call("report", block="aaaaaa01", text="Did it.")
         self.assertIn("the user reviews it there", text)
         self.agent = Caller(channel="chan-9", gatherer="my gatherer/1")              # one it never went to (a helper)
         err, text = self.call("report", block="aaaaaa01", text="Helped.")
         self.assertIn("the user reviews it there", text)
-        self.assertEqual([x["by"] for x in self.notes.book(self.inst.gatherer).block("aaaaaa01")[1]["thread"]],
+        self.assertEqual([x["by"] for x in self.notes.book.block("aaaaaa01")[1]["thread"]],
                          ["agent:chan-2", "agent:chan-9"])
 
     def test_an_agent_is_told_what_is_wrong_with_its_report(self):
@@ -650,7 +656,7 @@ class BackendTest(unittest.TestCase):
                 err, text = self.call("report", **args)
                 self.assertTrue(err)
                 self.assertIn(says, text)
-        self.assertNotIn("thread", self.notes.book(self.inst.gatherer).block("aaaaaa01")[1])
+        self.assertNotIn("thread", self.notes.book.block("aaaaaa01")[1])
 
     def test_a_line_a_panel_adds_is_the_users(self):
         self.sent_block()
@@ -659,7 +665,7 @@ class BackendTest(unittest.TestCase):
                                                                              "id": "line0001", "by": "agent:chan-1",
                                                                              "text": "I did it", "at": 5}}]})
         self.assertEqual(status, 200)
-        line = self.notes.book(self.inst.gatherer).block("aaaaaa01")[1]["thread"][0]
+        line = self.notes.book.block("aaaaaa01")[1]["thread"][0]
         self.assertEqual(line["by"], "user")
         self.assertGreater(line["at"], 1_700_000_000)                              # written now, not when it says
 
@@ -690,7 +696,7 @@ class BackendTest(unittest.TestCase):
         return self.ask("POST", "ops", {**body, "leaving": True} if leaving else body)
 
     def text(self, bid):
-        return self.notes.book(self.inst.gatherer).block(bid)[1]["text"]
+        return self.notes.book.block(bid)[1]["text"]
 
     @staticmethod
     def put(bid, text):
@@ -819,7 +825,7 @@ class SourceToolsTest(unittest.TestCase):
         return got.is_error, got.content[0]["text"]
 
     def blocks(self, page="Plans"):
-        return self.notes.book("g").page(page)["blocks"]
+        return self.notes.book.page(page)["blocks"]
 
     def test_lines_from_its_conversation_name_it_and_lines_it_was_told_to_write_do_not(self):
         self.assertFalse(self.call("add", title="Plans", markdown="- ACP fits\n- AG-UI less so",
@@ -856,7 +862,7 @@ class SourceToolsTest(unittest.TestCase):
         self.assertNotIn("work", self.blocks()[0])                              # an answer: no work item made
         read = self.call("read", page="Plans")[1]
         self.assertIn("    actor chan-1 (you): It speaks JSON-RPC over stdio.", read)
-        pid = self.notes.book("g").page("Plans")["id"]
+        pid = self.notes.book.page("Plans")["id"]
         self.notes.change(self.backend.at(self.inst),
                           [{"op": "block.put", "page": pid, "block": {"id": bid, "work": True}}], "user")
         read = self.call("read", page="Plans")[1]                              # marked a work item by the user

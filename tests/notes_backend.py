@@ -9,7 +9,7 @@ told the panels in order.
     b.request(inst, "POST", "ops", {}, body)   its panel's request -> Response (a file's real path in `file`)
     b.at(inst)                          the object bound to it (galaxia.at(inst)), for the backend's own methods
     b.told                              each message panels.tell sent, in order
-    b.notes                             what setup made (galaxia_notes.backend.Notes): its notebooks, pictures, Figma"""
+    b.notes                             what setup made (galaxia_notes.backend.Notes): its notebook, pictures, Figma"""
 import os
 
 from galaxia_app import Caller, ToolResult

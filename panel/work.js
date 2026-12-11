@@ -49,9 +49,9 @@ function workRow({ p, b, s }, compact = false) {
     : v && s.key !== "run" ? `sent ${ago(lastSent(v))}` : "";
   const btn = (label, cls, run, title) => el("button", { type: "button", class: `wk-btn${cls ? ` ${cls}` : ""}`, text: label, title: title || null, onclick: run });
   const pick = (ev) => openPicker(b.id, ev.currentTarget.getBoundingClientRect());
-  const acts = s.key === "ask" ? (s.word === "Agent gone" ? [btn("Cancel", "", () => cancel([b])), btn("Send to…", "primary", pick)]
+  const acts = s.key === "ask" ? (!a ? [btn("Cancel", "", () => cancel([b])), btn("Send to…", "primary", pick)]
     : [btn("Answer", "answer", () => goLine(p, b, true, v && v.to), "Open the conversation")])
-    : s.key === "review" ? [btn("Send back", "", () => goLine(p, b, true, v && v.to), "Open the conversation to say what's left"), btn("Accept", "accept", () => accept([b]), "Accept as done")]
+    : s.key === "review" ? [btn(a ? "Send back" : "Open report", "", () => goLine(p, b, true, v && v.to), "Open the conversation"), btn("Accept", "accept", () => accept([b]), "Accept as done")]
     : s.key === "run" || s.key === "queue" ? [btn("Cancel", "", () => cancel([b]), "Cancel and tell the agent to stop")]
     : s.key === "new" ? [btn("Remove", "", () => markWork([b], false), "Remove from work items. The line stays on its page."),     // (done without an agent: ended here)
       btn("Cancel", "", () => cancel([b]), "Cancel and move to the Logbook"), btn("Done", "accept", () => accept([b]), "Mark as done without an agent"),

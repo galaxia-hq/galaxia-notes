@@ -130,7 +130,7 @@ export async function drop(v) {
   change(g.map((x) => (findLine(x.id) || {}).b).filter(Boolean).map((line) => ({ op: "block.put", page: p.id,
     block: { id: line.id, calls: callsOf(line).map((c) => (c.to === v.to && !c.dropped ? { ...c, dropped: at } : c)), work: true } })), false);
   redraw();
-  if (["run", "queue", "ask"].includes(s.key) && s.word !== "Agent gone") {
+  if (["run", "queue", "ask"].includes(s.key) && actorOf(v.to)) {
     const many = g.length > 1, it = many ? "them" : "it";
     const text = `(From my Notes, page ${JSON.stringify(p.title || "Untitled")}, ${many ? `blocks ${g.map((x) => x.id).join(", ")}` : `block ${v.id}`}.`
       + ` The user took ${many ? "these lines" : "this line"} back from you: stop any work on ${it}, and don't report on ${it}.)`

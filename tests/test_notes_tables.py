@@ -251,7 +251,7 @@ class TableToolsTest(unittest.TestCase):
 
     def test_an_agent_adds_a_table_reads_it_and_changes_one_cell(self):
         self.call("add", title="Trips", markdown="Where:\n| City | Flight |\n| --- | --- |\n| Lisbon | Ask |")
-        book = self.notes.book("g")
+        book = self.notes.book
         p = book.page("Trips")
         t = p["blocks"][1]
         self.assertEqual(words(t), [["City", "Flight"], ["Lisbon", "Ask"]])
@@ -269,7 +269,7 @@ class TableToolsTest(unittest.TestCase):
 
     def test_a_table_from_the_conversation_names_its_source_and_a_line_over_a_table_replaces_it(self):
         self.call("add", title="Trips", markdown="| a | b |\n|---|---|\n| 1 | 2 |", from_conversation=True)
-        book = self.notes.book("g")
+        book = self.notes.book
         t = book.page("Trips")["blocks"][0]
         self.assertEqual(t["source"], "chan-1")
         self.call("change", page="Trips", block=t["id"], markdown="| a | b |\n|---|---|\n| 1 | 3 |",

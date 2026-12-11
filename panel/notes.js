@@ -1,4 +1,4 @@
-/* The Notes panel: the gatherer's pages in a sidebar, and the page open, its blocks edited in place (a minimal
+/* The Notes panel: the user's pages in a sidebar, and the page open, its blocks edited in place (a minimal
 Notion). Every change is an op (notebook.py has their list): applied here at once, then sent to the backend, one batch
 after another, in order. The backend tells every open panel each batch it applied, in order, numbered (`version`): a
 panel skips its own, and applies another window's or an agent's -- never into the block the reader is typing in.

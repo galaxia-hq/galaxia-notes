@@ -1,4 +1,4 @@
-"""A gatherer's notebook, the Notes app's: pages (each under another, or at the top), each a list of blocks -- text,
+"""The Notes app's notebook: pages (each under another, or at the top), each a list of blocks -- text,
 headings, to-dos, lists, quotes, code, dividers -- kept in one JSON file in the app's data folder. It changes only by
 ops, applied one batch at a time, whether they come from the panel (the user typing) or from an agent's tools; agents
 read and write it as markdown.
@@ -101,6 +101,7 @@ import secrets
 import threading
 import time
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 TYPES = ("text", "h1", "h2", "h3", "todo", "bullet", "number", "quote", "code", "divider", "agents", "work", "image",
@@ -509,7 +510,7 @@ def _now() -> float:
 
 
 class Notebook:
-    def __init__(self, path: str):
+    def __init__(self, path: str, *, recover: bool = True):
         self.path = path
         self.lock = threading.RLock()
         self.version = 0
@@ -524,7 +525,9 @@ class Notebook:
                     for b in p.get("blocks") or []:
                         if isinstance(b, dict) and "calls" not in b and "to" in b:
                             _as_calls(b)
-            except (OSError, ValueError, TypeError):
+            except (OSError, ValueError, TypeError, AttributeError):
+                if not recover:
+                    raise
                 bad = f"{path}.unreadable-{int(time.time())}"         # kept aside, never written over
                 try:
                     os.replace(path, bad)
@@ -1288,3 +1291,81 @@ def _line(x: Any, kind: str) -> dict:
         if made:
             out["results"] = made
     return out
+
+
+def shared_notebook(folder: str) -> Notebook:
+    """Import the old notebooks once, preserving the originals and the pages in their trash."""
+    root = Path(folder)
+    path = str(root / "notebook" / "book.json")
+    if os.path.isfile(path):
+        return Notebook(path, recover=False)
+
+    legacy = [file for file in root.glob("*.json") if file.name != "figma.json"]
+    legacy.sort(key=lambda file: (-file.stat().st_mtime_ns, file.name))
+    book = Notebook(path, recover=False)
+    if not legacy:
+        return book
+
+    sources = [Notebook(str(file), recover=False) for file in legacy]
+    page_ids = {page["id"] for source in sources for page in source.pages}
+    block_ids = {block["id"] for source in sources for page in source.pages for block in page.get("blocks", [])}
+    used_pages: set[str] = set()
+    used_blocks: set[str] = set()
+    for source in sources:
+        blocks = [block for page in source.pages for block in page.get("blocks", [])]
+        pages_by_id = _import_ids(source.pages, used_pages, page_ids)
+        blocks_by_id = _import_ids(blocks, used_blocks, block_ids)
+        for page in source.pages:
+            for field in ("id", "parent", "deleted_with"):
+                if page.get(field) in pages_by_id:
+                    page[field] = pages_by_id[page[field]]
+        for block in blocks:
+            block["id"] = blocks_by_id[block["id"]]
+            _import_links(block, pages_by_id, blocks_by_id)
+        book.pages.extend(source.pages)
+
+    # Continue above the version of every notebook being imported.
+    book.version = max(source.version for source in sources) + 1
+    book._save()
+    return book
+
+
+def _import_ids(items: List[dict], used: set[str], reserved: set[str]) -> Dict[str, str]:
+    ids: Dict[str, str] = {}
+    for item in items:
+        old = item["id"]
+        if old in ids:
+            continue
+        current = old
+        if old in used:
+            current = new_id()
+            while current in reserved:
+                current = new_id()
+            reserved.add(current)
+        ids[old] = current
+        used.add(current)
+    return ids
+
+
+_IMPORT_LINK = re.compile(r'(href=")(page:|ag://notes/page/)([a-z0-9]{6,24})(?:#([a-z0-9]{6,24}))?(")')
+
+
+def _import_links(block: dict, pages: Dict[str, str], blocks: Dict[str, str]) -> None:
+    """Follow a page or block given a new ID when its old ID already existed in another notebook."""
+    def link(match: re.Match) -> str:
+        start, prefix, page, block_id, end = match.groups()
+        part = f"#{blocks.get(block_id, block_id)}" if block_id else ""
+        return f"{start}{prefix}{pages.get(page, page)}{part}{end}"
+
+    def rewrite(field: dict, key: str) -> None:
+        value = field.get(key)
+        if isinstance(value, str):
+            field[key] = _IMPORT_LINK.sub(link, value)
+
+    if block.get("type") != "code":
+        rewrite(block, "text")
+    for line in block.get("thread", []):
+        rewrite(line, "text")
+    for row in block.get("rows", []):
+        for col in row["cells"]:
+            rewrite(row["cells"], col)

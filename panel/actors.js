@@ -114,7 +114,12 @@ function itemStands(b) {
   if (!b.to) return { key: "new", cls: "new", word: "Not started" };
   if (b.dropped) return { key: "dropped", cls: "gone", word: "Removed" };
   const a = actorOf(b.to), [cls, word] = stands(a);
-  if (cls === "gone") return crewKnown ? { key: "ask", cls: "bad", word: "Agent gone" } : { key: "queue", cls: "wait", word: "Sent" };
+  if (cls === "gone") {
+    const last = [...(b.thread || [])].reverse().find((l) => l.by === `agent:${b.to}`);
+    if (last && (last.at || 0) >= lastSent(b)) return { key: "review", cls: "review", word: "To review" };
+    return crewKnown ? { key: "ask", cls: "bad", word: "Agent unavailable here" }
+      : { key: "queue", cls: "wait", word: "Sent" };
+  }
   const busy = cls === "work" || cls === "ask" || cls === "bad";
   if (busy && linesOn(a).includes(b.id)) return cls === "work" ? { key: "run", cls, word: `${word} · ${since(lastSent(b))}` } : { key: "ask", cls, word };
   const last = [...(b.thread || [])].reverse().find((l) => byOf(a, l.by));
@@ -136,8 +141,8 @@ export function itemSaid(b, s = itemStands(b)) {
   if (s.v) b = s.v;
   const a = b.to ? actorOf(b.to) : null;
   if (s.key === "new") return "Not sent yet";
-  if (s.key === "ask") return s.word === "Agent gone" ? "The agent is gone. Send it to another agent or cancel it."
-    : askedOn(a, b) ? `Asks: ${askLine(a.asking)}` : s.cls === "bad" ? "The agent stopped with an error" : "";
+  if (s.key === "ask" && !a) return "Open Notes with this agent to check its status or reply.";
+  if (s.key === "ask") return askedOn(a, b) ? `Asks: ${askLine(a.asking)}` : s.cls === "bad" ? "The agent stopped with an error" : "";
   if (s.key === "queue" && s.word === "Queued") { const on = linesOn(a).length ? findLine(linesOn(a)[0]) : null; return on ? `After “${oneLine(on.b.text, 60)}”` : "After its current work"; }
   const latest = [...(b.thread || [])].reverse().find((l) => l.by !== "user");
   if (s.key === "review" && !(latest && (latest.at || 0) >= lastSent(b))) return "Stopped without a report";
@@ -179,7 +184,7 @@ export async function cancel(bs) {
   const tell = new Map();                                 // per actor and page: its lines
   for (const b of bs) for (const v of viewsOn(b)) {
     const s = itemStands(v), p = pageOf(b);
-    if (!p || !["run", "queue", "ask"].includes(s.key) || s.word === "Agent gone") continue;
+    if (!p || !["run", "queue", "ask"].includes(s.key) || !actorOf(v.to)) continue;
     const k = `${v.to} ${p.id}`;
     if (!tell.has(k)) tell.set(k, { to: v.to, p, them: [] });
     tell.get(k).them.push(b);

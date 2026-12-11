@@ -1,8 +1,9 @@
-// What the Notes tests share: the Notes panel opened from the gatherer's menu, a page made and binned in it, its tools
+// What the Notes tests share: a Notes panel opened for a gatherer, a page made and binned in it, its tools
 // called as an agent calls them, its backend's routes asked from within it, and what it sends the actors held.
 import type { FrameLocator, Locator, Page } from "@playwright/test";
 import { expect, holdCalls } from "./galaxia/test";
 import { GATHERER } from "./galaxia/home";
+import { openAppLines, sidebar } from "./galaxia/sidebar";
 
 /** The test home's actors' channels (galaxia/testing/home.py's ACTORS): the Claude Code one, named CLAUDE,
  * and the Codex one. */
@@ -43,27 +44,22 @@ const SIDEBAR = "#slot-side > .app-pane[data-app=sidebar] > iframe";
 export async function list(page: Page): Promise<Page | FrameLocator> {
   return (await page.locator(SIDEBAR).count()) ? page.frameLocator(SIDEBAR) : page;
 }
-/** Where the list's menus open: the Sidebar's popup (its page, once placed), or the page itself. */
-async function listMenus(page: Page): Promise<Page | FrameLocator> {
-  return (await page.locator(SIDEBAR).count())
-    ? page.locator(".app-popup[data-app=sidebar]:not(.waiting):not(.placing):not(.grow)").frameLocator("iframe")
-    : page;
+export async function showNotes(page: Page, id: string): Promise<FrameLocator> {
+  const row = sidebar(page).locator(`.app-row[data-instance="${id}"]`);
+  await openAppLines(page, row);
+  await row.locator("button.a-main").click();
+  const panel = page.frameLocator(`#top-row > .app-pane[data-app=notes] > iframe[src*="instance=${id}"]`);
+  await expect(panel.locator("body[data-ready='1']")).toHaveCount(1);
+  return panel;
 }
 
 export async function openNotes(page: Page): Promise<{ panel: FrameLocator; instance: string }> {
-  const row = (await list(page)).locator("#agents .gatherer-row").first();
-  await row.hover(); // its buttons shown while hovered
-  await row.locator("button.new-more").click();
-  const menus = await listMenus(page);
-  const entry = menus.locator(".row-menu[role=menu] [role=menuitem]", { has: menus.getByText("Notes", { exact: true }) });
-  await expect(entry.locator("img.app-mark")).toHaveCount(1); // the app's own mark in the menu
-  await entry.click();
-  const pane = page.locator("#top-row > .app-pane[data-app=notes]");
-  await expect(pane).toHaveCount(1);
-  const panel = pane.frameLocator("iframe");
-  await expect(panel.locator("body[data-ready='1']")).toHaveCount(1);
-  const src = (await pane.locator("iframe").getAttribute("src")) || "";
-  return { panel, instance: new URL(src).searchParams.get("instance") || "" };
+  const opened = await page.request.post("/api/apps/open", {
+    data: { app: "notes", gatherer: GATHERER, folder: null },
+  });
+  expect(opened.ok()).toBe(true);
+  const { id } = (await opened.json()) as { id: string };
+  return { panel: await showNotes(page, id), instance: id };
 }
 
 /** A tool of the app's called as an agent calls it: its text, and whether it is an error. */

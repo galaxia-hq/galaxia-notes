@@ -1,7 +1,7 @@
 # Notes
 
-Pages of to-dos, lists and notes -- a minimal Notion, a notebook per group -- that you write in its panel
-and your agents read and change with its tools. Lines are sent to agents from it and tracked on its Work page; pages
+A notebook of to-dos, lists and notes shared across gatherers. You write in its panel, and your agents
+use its tools to read and change it. Lines are sent to agents from it and tracked on its Work page; pages
 hold tables, pictures and Figma frames. DESIGN.md has how its editor is made.
 
 An app of [Galaxia](https://github.com/galaxia-hq/Galaxia) (`app.toml`: what it is, its tools, what it may do). Its
